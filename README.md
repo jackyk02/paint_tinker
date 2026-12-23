@@ -1,6 +1,6 @@
 # 🎨 Scaling Self-Verification and RL for Open-Ended Tasks
 
-This repository contains the code for training Inkling models to create watercolor paintings through reinforcement learning (RL) and fine-grained self-verification. The policy first generates JavaScript sketches using `p5.brush`, which are rendered into watercolor paintings in a browser. [LLM-as-a-Verifier](https://github.com/llm-as-a-verifier/llm-as-a-verifier), a verification scaling framework, then evaluates the rendered paintings and provides fine-grained reward signals for RL. The same Inkling model is used as both the generator and the verifier. Compared with a standard LLM-as-a-Judge reward baseline, LLM-as-a-Verifier achieves up to 1.7× higher sample efficiency.
+This repository contains the code for training `thinkingmachines/Inkling-Small` or `thinkingmachines/Inkling-2-Mini` to create watercolor paintings through reinforcement learning (RL) and fine-grained self-verification. The policy first generates JavaScript sketches using `p5.brush`, which are rendered into watercolor paintings in a browser. [LLM-as-a-Verifier](https://github.com/llm-as-a-verifier/llm-as-a-verifier), a verification scaling framework, then evaluates the rendered paintings and provides fine-grained reward signals for RL. The same model is used as both the generator and the verifier. Compared with a standard LLM-as-a-Judge reward baseline, LLM-as-a-Verifier achieves up to 1.7× higher sample efficiency.
 
 ![Training pipeline: an Inkling model generates p5.brush JavaScript from a text prompt, the sketch is rendered into a watercolor painting, and LLM-as-a-Verifier provides fine-grained rewards for policy optimization.](figures/grpo_pipeline.png)
 
@@ -23,7 +23,7 @@ export TINKER_API_KEY=...
 
 ## Training
 
-Train an Inkling model using LLM-as-a-Verifier rewards:
+Train Inkling-Small or Inkling-2-Mini using LLM-as-a-Verifier rewards:
 
 ```bash
 python -m tinker_cookbook.recipes.paint_rl.train \
