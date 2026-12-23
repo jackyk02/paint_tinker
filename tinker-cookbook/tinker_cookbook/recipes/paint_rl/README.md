@@ -178,11 +178,12 @@ If you find this work useful, please consider citing:
 
 ```bibtex
 @article{kwok2026creative,
-  author = {Kwok, Jacky and Narreddi, Surya and Wu, Neal and Franz, Cameron and Guo, Simon},
-  title = {Training LLMs to Paint with RL and Self-Verification},
-  journal = {Thinking Machines Lab: Connectionism},
+  author = {Kwok, Jacky and Narreddi, Surya and Franz, Cameron and Wu, Neal and Guo, Simon},
+  title = {Scaling Self-Verification and RL for Open-Ended Tasks},
+  journal = {OpenVerify Blog},
   year = {2026},
-  month = {Nov}
+  month = {Dec},
+  url = {https://open-verify.com/open-ended-rl}
 }
 
 @misc{kwok2026llmasaverifiergeneralpurposeverificationframework,
