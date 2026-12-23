@@ -1,4 +1,4 @@
-"""RL launcher: teach Inkling-2-Mini to paint watercolors with p5.brush code.
+"""RL launcher: teach Inkling-Small to paint watercolors with p5.brush code.
 
     # LLM-as-a-Verifier reward (pairwise round-robin tournament)
     python -m tinker_cookbook.recipes.paint_rl.train reward_mode=verifier log_path=/tmp/paint_rl/verifier
@@ -6,8 +6,8 @@
     # LLM-as-a-Judge baseline (absolute A-J grade per painting and criterion)
     python -m tinker_cookbook.recipes.paint_rl.train reward_mode=judge log_path=/tmp/paint_rl/judge
 
-The policy is ``thinkingmachines/Inkling-2-Mini:peft:262144`` on Tinker. The reward
-model is Inkling-2-Mini itself at thinking effort 0.2 ("low"); the two reward modes
+The policy is ``thinkingmachines/Inkling-Small`` on Tinker. The reward model
+is Inkling-Small itself at thinking effort 0.2 ("low"); the two reward modes
 share every other setting, so their runs can be compared directly on the held-out
 score from ``eval_checkpoints.py`` (DeepSeek-V4.1-Flash on DeepSeek's API, which
 never feeds back into training).
@@ -49,7 +49,7 @@ class CLIConfig:
     """Run-level knobs; reward-model defaults live in ``verifier.py``'s configs."""
 
     # Policy
-    model_name: str = "thinkingmachines/Inkling-2-Mini:peft:262144"
+    model_name: str = "thinkingmachines/Inkling-Small"
     lora_rank: int = 32
     renderer_name: str | None = None  # default: tml_v0
     load_checkpoint_path: str | None = None
@@ -70,7 +70,7 @@ class CLIConfig:
     loss_fn: LossFnType = "importance_sampling"
     max_steps_off_policy: int | None = None
 
-    # Reward. Both modes default to Inkling-2-Mini at effort 0.2 ("low") with
+    # Reward. Both modes default to Inkling-Small at effort 0.2 ("low") with
     # the same token budget and concurrency (see verifier.py); only the
     # scoring differs.
     reward_mode: RewardMode = "verifier"

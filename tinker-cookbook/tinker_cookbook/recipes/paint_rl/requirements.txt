@@ -11,27 +11,26 @@
 # then: python -m tinker_cookbook.recipes.paint_rl.train reward_mode=verifier log_path=/tmp/paint_rl/verifier
 
 # Training loop, renderers and the Tinker client. Inkling-2-Mini needs cookbook
-# >= 0.7.1: older versions pick the wrong tokenizer for it. The Inkling-2-Mini
-# runs used 0.7.2.dev7, a pre-release snapshot of 0.7.2.
+# >= 0.7.1: older versions pick the wrong tokenizer for it.
 tinker-cookbook==0.7.2
 tinker==0.42.0
 chz==0.4.0
 tml-renderers==0.5.0
-torch==2.15.0
-transformers==5.25.0
-numpy==2.5.5
-pillow==13.0.0
+torch==2.14.1
+transformers==5.5.4
+numpy==2.5.4
+pillow==12.3.0
 
 # Reward models and the held-out evaluator.
 llm-verifier==0.3.0
-openai==3.61.0
-httpx==0.29.0
+openai==2.54.0
+httpx==0.28.1
 
 # Headless sketch rendering.
-playwright==1.65.2
+playwright==1.64.1
 
 # compare_runs.py plots.
 matplotlib>=3.7.0
 
 # Tests.
-pytest==9.2.0
+pytest==9.1.1
