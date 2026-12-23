@@ -10,12 +10,12 @@
 #
 # then: python -m tinker_cookbook.recipes.paint_rl.train reward_mode=verifier log_path=/tmp/paint_rl/verifier
 
-# Training loop, renderers and the Tinker client. The runs used cookbook
-# 0.5.8.dev8, a pre-release snapshot of 0.5.8.
-tinker-cookbook==0.5.8
-tinker==0.36.0
+# Training loop, renderers and the Tinker client. Inkling-2-Mini needs cookbook
+# >= 0.7.1: older versions pick the wrong tokenizer for it.
+tinker-cookbook==0.7.2
+tinker==0.42.0
 chz==0.4.0
-tml-renderers==0.2.1
+tml-renderers==0.5.0
 torch==2.14.1
 transformers==5.5.4
 numpy==2.5.4
