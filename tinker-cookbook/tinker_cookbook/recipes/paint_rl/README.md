@@ -1,6 +1,6 @@
 # 🎨 Training LLMs to Paint with RL and Self-Verification
 
-This repository contains the code for training `thinkingmachines/Inkling-Small` to create watercolor paintings through reinforcement learning (RL) and fine-grained self-verification. The policy first generates JavaScript sketches using `p5.brush`, which are rendered into watercolor paintings in a browser. [LLM-as-a-Verifier](https://github.com/llm-as-a-verifier/llm-as-a-verifier), a verification scaling framework, then evaluates the rendered paintings and provides fine-grained reward signals for RL. `Inkling-Small` is used as both the generator and the verifier. Compared with a standard LLM-as-a-Judge reward baseline, LLM-as-a-Verifier achieves up to 1.7× higher sample efficiency.
+This repository contains the code for training `thinkingmachines/Inkling-2-Mini` to create watercolor paintings through reinforcement learning (RL) and fine-grained self-verification. The policy first generates JavaScript sketches using `p5.brush`, which are rendered into watercolor paintings in a browser. [LLM-as-a-Verifier](https://github.com/llm-as-a-verifier/llm-as-a-verifier), a verification scaling framework, then evaluates the rendered paintings and provides fine-grained reward signals for RL. `Inkling-2-Mini` is used as both the generator and the verifier. Compared with a standard LLM-as-a-Judge reward baseline, LLM-as-a-Verifier achieves up to 1.7× higher sample efficiency (measured with `Inkling-Small`; see [Evaluation Results](#evaluation-results)).
 
 ![Training pipeline: Inkling-Small generates p5.brush JavaScript from a text prompt, the sketch is rendered into a watercolor painting, and LLM-as-a-Verifier provides fine-grained rewards for policy optimization.](figures/grpo_pipeline.png)
 
@@ -23,7 +23,7 @@ export TINKER_API_KEY=...
 
 ## Training
 
-Train Inkling-Small using LLM-as-a-Verifier rewards:
+Train Inkling-2-Mini using LLM-as-a-Verifier rewards:
 
 ```bash
 python -m tinker_cookbook.recipes.paint_rl.train \
@@ -38,12 +38,50 @@ For multiple runs, specify `seed=1`, `seed=2`, etc. The seed controls prompt ord
 
 | Setting | Configuration |
 | --- | --- |
-| Policy | Inkling-Small, LoRA rank 32, thinking effort 0.7, temperature 1.0 |
+| Policy | Inkling-2-Mini (`thinkingmachines/Inkling-2-Mini:peft:262144`), LoRA rank 32, thinking effort 0.7, temperature 1.0 |
 | Optimization | Learning rate 4e-5, importance-sampling loss, 800 steps |
 | Batch size | 8 prompts × 5 rollouts per step |
 | Prompts | 256 training, 50 held-out (subject × color × watercolor style) |
 | Rendering | 512 px canvas, headless Chromium |
 | Checkpoints | Saved every 10 steps, indexed in `<log_path>/checkpoints.jsonl` |
+
+### Step 800 checkpoint
+
+Inkling-2-Mini after 800 steps with LLM-as-a-Verifier rewards (seed 0, LoRA rank 32, base model `thinkingmachines/Inkling-2-Mini:peft:262144`):
+
+| Weights | Tinker path |
+| --- | --- |
+| Sampler (inference) | `tinker://d12242cd-04fe-5d1c-846e-081a5c288abe:train:0/sampler_weights/000800` |
+| Training state (resume or fine-tune) | `tinker://d12242cd-04fe-5d1c-846e-081a5c288abe:train:0/weights/000800` |
+
+This run overrode two defaults: `learning_rate=1.7e-5 max_tokens=32768`. Its held-out score, graded by Kimi-K2.6, is 0.858 at step 800, against 0.60 and 0.64 in two evaluations of the base model. These scores are not comparable with the DeepSeek-V4.1-Flash scores under [Evaluation Results](#evaluation-results).
+
+To paint with the checkpoint:
+
+```python
+import tinker
+from tinker_cookbook.recipes.paint_rl.prompts import system_prompt
+from tinker_cookbook.renderers import get_renderer, get_text_content
+from tinker_cookbook.tokenizer_utils import get_tokenizer
+
+renderer = get_renderer("tml_v0", get_tokenizer("thinkingmachines/Inkling-2-Mini:peft:262144"))
+client = tinker.ServiceClient().create_sampling_client(
+    model_path="tinker://d12242cd-04fe-5d1c-846e-081a5c288abe:train:0/sampler_weights/000800"
+)
+prompt = renderer.build_generation_prompt(
+    [
+        {"role": "system", "content": system_prompt(512)},
+        {"role": "user", "content": "a bunch of grapes"},
+    ],
+    effort=0.7,
+)
+params = tinker.SamplingParams(
+    max_tokens=32768, temperature=1.0, stop=renderer.get_stop_sequences()
+)
+result = client.sample(prompt=prompt, num_samples=1, sampling_params=params).result()
+message, _ = renderer.parse_response(result.sequences[0].tokens)
+print(get_text_content(message))  # p5.brush sketch
+```
 
 ## Held-Out Evaluation
 
@@ -75,7 +113,7 @@ reward = 0.05 * compiled + 0.05 * length_ok + 0.90 * score
 - **`length_ok`**: the code is between 300 and 8,000 characters.
 - **`score`**: the LLM-as-a-Verifier score; zero if the sketch fails to compile.
 
-Inkling-Small (thinking effort 0.2) is its own verifier. Each group of five paintings is scored with a round-robin tournament: every pair is compared, and verification is scaled along three dimensions:
+Inkling-2-Mini (thinking effort 0.2) is its own verifier. Each group of five paintings is scored with a round-robin tournament: every pair is compared, and verification is scaled along three dimensions:
 
 - **Fine-grained scoring:** grades use a 20-level scale (A–T), read as the expected score under the verifier's token probabilities.
 - **Repeated verification:** each pair is scored four times per criterion, swapping the order on odd repeats to cancel positional bias.
@@ -112,7 +150,7 @@ By computing continuous, probability-weighted scores and scaling verification ac
 
 ## Evaluation Results
 
-Held-out scores from DeepSeek-V4.1-Flash on 250 paintings per evaluation, averaged over three seeds. At step 800, LLM-as-a-Verifier scores **0.765** against **0.686** for LLM-as-a-Judge (+8%). The verifier reaches the same held-out score in 1.23× to 1.69× fewer steps.
+These results use `Inkling-Small` as both policy and reward model. Held-out scores from DeepSeek-V4.1-Flash on 250 paintings per evaluation, averaged over three seeds. At step 800, LLM-as-a-Verifier scores **0.765** against **0.686** for LLM-as-a-Judge (+8%). The verifier reaches the same held-out score in 1.23× to 1.69× fewer steps.
 
 ![Held-out painting quality across 800 training steps, comparing LLM-as-a-Verifier and LLM-as-a-Judge rewards.](figures/reward_vs_judge.png)
 

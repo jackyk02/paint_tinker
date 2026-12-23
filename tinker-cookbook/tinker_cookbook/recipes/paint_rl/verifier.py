@@ -25,8 +25,8 @@ with one is directly comparable to a run with the other:
   reward (and so the same advantage); how often the top of a group is tied is
   reported as ``scorer/top_tie``.
 
-  Both rewards use ``thinkingmachines/Inkling-Small`` by default, reached
-  through Tinker's OpenAI-compatible endpoint. That endpoint returns token
+  Both rewards use ``thinkingmachines/Inkling-2-Mini:peft:262144`` by default,
+  reached through Tinker's OpenAI-compatible endpoint. That endpoint returns token
   logprobs but does not support assistant prefill, so the verifier's client
   is set up to read the letter distribution from the model's own sampled
   score tags (the ``llm_verifier`` path for hosted APIs).
@@ -74,7 +74,7 @@ RewardMode = Literal["verifier", "judge"]
 
 # The training reward model and its settings, shared by the verifier and the
 # judge so the two arms differ only in how they score.
-DEFAULT_REWARD_MODEL = "thinkingmachines/Inkling-Small"
+DEFAULT_REWARD_MODEL = "thinkingmachines/Inkling-2-Mini:peft:262144"
 DEFAULT_REWARD_EFFORT = 0.2  # the "low" preset
 DEFAULT_REWARD_MAX_TOKENS = 8192
 # Concurrent calls to the reward model. A verifier step is 8 groups x 10 pairs
