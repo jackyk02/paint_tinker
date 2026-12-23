@@ -1,4 +1,4 @@
-# 🎨 Training LLMs to Paint with RL and Self-Verification
+# 🎨 Scaling Self-Verification and RL for Open-Ended Tasks
 
 This repository contains the code for training `thinkingmachines/Inkling-Small` to create watercolor paintings through reinforcement learning (RL) and fine-grained self-verification. The policy first generates JavaScript sketches using `p5.brush`, which are rendered into watercolor paintings in a browser. [LLM-as-a-Verifier](https://github.com/llm-as-a-verifier/llm-as-a-verifier), a verification scaling framework, then evaluates the rendered paintings and provides fine-grained reward signals for RL. `Inkling-Small` is used as both the generator and the verifier. Compared with a standard LLM-as-a-Judge reward baseline, LLM-as-a-Verifier achieves up to 1.7× higher sample efficiency.
 
@@ -130,6 +130,90 @@ Held-out scores from DeepSeek-V4.1-Flash on 250 paintings per evaluation, averag
 | 60% | 215 | 175 | 40 | 1.23× |
 | 65% | 400 | 260 | 140 | 1.54× |
 | 68% | 610 | 360 | 250 | 1.69× |
+
+## Tutorial: Sampling from the Step 800 Checkpoint
+
+This checkpoint is Inkling-2-Mini after 800 steps of training with LLM-as-a-Verifier rewards. It is public on Tinker:
+
+```
+tinker://d12242cd-04fe-5d1c-846e-081a5c288abe:train:0/sampler_weights/000800
+```
+
+**1. Set up.** Follow [Setup](#setup) to install the requirements and Chromium, link the recipe, and set `TINKER_API_KEY`.
+
+**2. Save this script as `sample.py`.** It samples p5.brush sketches from the checkpoint and renders each one to a PNG:
+
+```python
+import asyncio
+import sys
+from pathlib import Path
+
+import tinker
+from tinker_cookbook.recipes.paint_rl.prompts import system_prompt
+from tinker_cookbook.recipes.paint_rl.render import SketchRenderer, extract_code
+from tinker_cookbook.renderers import get_renderer, get_text_content
+from tinker_cookbook.tokenizer_utils import get_tokenizer
+
+BASE_MODEL = "thinkingmachines/Inkling-2-Mini:peft:262144"
+CHECKPOINT = "tinker://d12242cd-04fe-5d1c-846e-081a5c288abe:train:0/sampler_weights/000800"
+CANVAS_SIZE = 512
+NUM_SAMPLES = 4
+
+
+async def main(subject: str) -> None:
+    # Build the prompt the policy was trained on.
+    renderer = get_renderer("tml_v0", get_tokenizer(BASE_MODEL))
+    prompt = renderer.build_generation_prompt(
+        [
+            {"role": "system", "content": system_prompt(CANVAS_SIZE)},
+            {"role": "user", "content": subject},
+        ],
+        effort=0.7,
+    )
+
+    # Sample from the checkpoint.
+    client = await tinker.ServiceClient().create_sampling_client_async(model_path=CHECKPOINT)
+    result = await client.sample_async(
+        prompt=prompt,
+        num_samples=NUM_SAMPLES,
+        sampling_params=tinker.SamplingParams(
+            max_tokens=32768, temperature=1.0, stop=renderer.get_stop_sequences()
+        ),
+    )
+
+    # Render each sketch in headless Chromium.
+    out_dir = Path("samples")
+    out_dir.mkdir(exist_ok=True)
+    sketch_renderer = SketchRenderer(canvas_size=CANVAS_SIZE, timeout_s=300)
+
+    async def paint(i: int, tokens: list[int]) -> None:
+        message, _ = renderer.parse_response(tokens)
+        code = extract_code(get_text_content(message))
+        if code is None:
+            print(f"sample {i}: no sketch in the response")
+            return
+        (out_dir / f"{i}.js").write_text(code)
+        painting = await sketch_renderer.render(code)
+        if painting.png:
+            (out_dir / f"{i}.png").write_bytes(painting.png)
+        print(f"sample {i}: {'ok' if painting.ok else painting.error}")
+
+    try:
+        await asyncio.gather(*(paint(i, s.tokens) for i, s in enumerate(result.sequences)))
+    finally:
+        await sketch_renderer.close()
+
+
+asyncio.run(main(sys.argv[1]))
+```
+
+**3. Paint something.**
+
+```bash
+python sample.py "a bunch of grapes"
+```
+
+The sketches and paintings are saved as `samples/0.js`, `samples/0.png`, and so on. Samples vary, and a sketch occasionally fails to render, so draw several and keep the best.
 
 ## Outputs and Visualization Tools
 
